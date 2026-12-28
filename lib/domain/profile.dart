@@ -235,6 +235,10 @@ class ClientProfile {
     return out;
   }
 
+  /// This profile with another turnover band.
+  ClientProfile withTurnover(TurnoverBand band) =>
+      fromJson(<String, Object?>{...toJson(), 'turnover': band.name});
+
   Map<String, Object?> toJson() => <String, Object?>{
     'name': name,
     'country': country.name,

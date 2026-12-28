@@ -100,10 +100,26 @@ ClientCalendar calendarFor(Book book, String clientId, Day until) {
     // A yearly slot can fall due over a year after its period starts.
     for (var y = from.year - 2; y <= until.year; y++) {
       for (final slot in rule.slotsStartingIn(y)) {
-        final p = book.profileOn(clientId, maxDay(slot.start, from))!;
-        if (!p.active) continue;
-        final applies = rule.applies(p, slot);
-        if (applies is! Yes) continue;
+        // Owed if any version in force during the period calls for it: a
+        // change in mid-period (a first employee, a GST registration, a move
+        // to QRMP) must not leave that period with nothing due.
+        ClientProfile? p;
+        for (var v in book.profilesDuring(
+          clientId,
+          maxDay(slot.start, from),
+          slot.end,
+        )) {
+          if (rule.turnoverOfThePeriod) {
+            // "Last year's turnover" as it stands when the return falls due.
+            final at = rule.due(v, slot, facts).day ?? slot.end;
+            v = v.withTurnover(book.profileOn(clientId, at)!.turnover);
+          }
+          if (v.active && rule.applies(v, slot) is Yes) {
+            p = v;
+            break;
+          }
+        }
+        if (p == null) continue;
         final d = rule.due(p, slot, facts);
         final statutory = d.day;
         Day? due = statutory;

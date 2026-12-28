@@ -196,7 +196,7 @@ class ClientScreen extends StatelessWidget {
         ),
       const SizedBox(height: 4),
       Text(
-        'Not covered by this tool at all: income-tax returns, GST for '
+        'Not covered by this tool at all: Indian income-tax returns, GST for '
         'non-residents, event-based ROC forms, director KYC, SEC reports, '
         'and anything a city or State adds. Track those elsewhere.',
         style: t.bodySmall,

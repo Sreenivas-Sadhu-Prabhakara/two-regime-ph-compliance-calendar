@@ -38,7 +38,21 @@ Future<bool> record(
   final error = await BookScope.read(context).add(make);
   if (!context.mounted) return error == null;
   if (error != null) {
-    showMessage(context, error);
+    // A dialog, not a SnackBar: a SnackBar sits behind an open bottom sheet,
+    // where a refusal would go unseen.
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Not saved'),
+        content: Text(error),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
     return false;
   }
   if (done != null) showMessage(context, done);

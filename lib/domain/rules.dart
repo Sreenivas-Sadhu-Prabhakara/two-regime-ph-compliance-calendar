@@ -164,6 +164,7 @@ class Rule {
     required this.documents,
     this.parts = const <String>[''],
     this.rollsToWorkingDay = false,
+    this.turnoverOfThePeriod = false,
     this.note = '',
   });
 
@@ -196,6 +197,10 @@ class Rule {
   /// BIR dates that fall on a weekend or listed holiday move to the next
   /// working day. Indian GST and TDS dates do not move.
   final bool rollsToWorkingDay;
+
+  /// The rule turns on the period's own turnover (GSTR-9, 9C), which the
+  /// profile records as "last year's" only once the period is over.
+  final bool turnoverOfThePeriod;
   final String note;
 
   /// Every slot of this rule whose period starts in [year] (calendar year).
@@ -281,6 +286,12 @@ const _taxguruTds = Source(
   'TaxGuru, 7 October 2026 TDS/TCS deposit deadline',
   'https://taxguru.in/income-tax/7-october-2026-tds-tcs-deposit-deadline-income-tax-act-2025-compliance-guide.html',
   '22 Dec 2026',
+);
+const _taxhealTds = Source(
+  'TaxHeal, tax payments under the Income-tax Rules 2026 (Rule 218 keeps '
+      'the old timelines)',
+  'https://www.taxheal.com/?p=117418',
+  '29 Dec 2026',
 );
 const _bcas = Source(
   'BCAS, TDS and TCS under the Income-tax Act 2025 vs 1961',
@@ -512,6 +523,7 @@ final List<Rule> allRules = <Rule>[
     title: 'GSTR-9 annual return',
     confidence: Confidence.secondary,
     periodicity: Periodicity.year,
+    turnoverOfThePeriod: true,
     applies: (p, s) {
       final r = _gstRegular(p);
       if (r is! Yes) return r;
@@ -538,6 +550,7 @@ final List<Rule> allRules = <Rule>[
     title: 'GSTR-9C reconciliation statement',
     confidence: Confidence.secondary,
     periodicity: Periodicity.year,
+    turnoverOfThePeriod: true,
     applies: (p, s) {
       final r = _gstRegular(p);
       if (r is! Yes) return r;
@@ -601,14 +614,24 @@ final List<Rule> allRules = <Rule>[
     applies: (p, s) => p.tdsNonSalary || p.tdsSalary || p.tcs
         ? _yes
         : const Excluded('does not deduct or collect tax'),
-    due: (p, s, f) =>
-        Due(s.start.month == 3 ? Day(s.start.year, 4, 30) : s.dayAfter(7)),
+    // TCS collected in March is due 7 April, not 30 April (Rule 37CA of the
+    // 1962 Rules); a client that collects TCS gets the earlier date.
+    due: (p, s, f) => Due(
+      s.start.month == 3 && !p.tcs ? Day(s.start.year, 4, 30) : s.dayAfter(7),
+    ),
     form: (s) => _old(s) ? 'Challan ITNS 281' : 'TDS/TCS challan',
     basis: (s) => _old(s)
-        ? 'Income-tax Rules 1962, Rule 30 (Act of 1961)'
+        ? 'Income-tax Rules 1962, Rules 30 and 37CA (Act of 1961)'
         : 'Income-tax Rules 2026, Rule 218',
-    dateRule: '7th of the next month; 30 April for March.',
-    sources: const <Source>[_taxguruTds],
+    dateRule:
+        '7th of the next month; 30 April for TDS deducted in March. TCS '
+        'collected in March is due 7 April, so a client that collects TCS '
+        'is shown 7 April for March.',
+    note:
+        'TCS for March: 7 April under Rule 37CA of the 1962 Rules. Sources '
+        'differ on whether the 2026 Rules move it to 30 April; the earlier '
+        'date is shown. Check current rules.',
+    sources: const <Source>[_taxguruTds, _taxhealTds],
     documents: const <String>[
       'Payments made in the month with payee PAN',
       'Salary register, if salary TDS',
@@ -1259,6 +1282,16 @@ final List<Rule> allRules = <Rule>[
 Rule? ruleById(String id) {
   for (final r in allRules) {
     if (r.id == id) return r;
+  }
+  return null;
+}
+
+/// The slot of [rule] with this key (e.g. M2026-11, Y2026#2), or null.
+Slot? slotByKey(Rule rule, String key) {
+  final year = key.length < 5 ? null : int.tryParse(key.substring(1, 5));
+  if (year == null) return null;
+  for (final s in rule.slotsStartingIn(year)) {
+    if (s.key == key) return s;
   }
   return null;
 }

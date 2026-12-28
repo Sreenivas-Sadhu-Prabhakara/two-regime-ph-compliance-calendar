@@ -327,6 +327,11 @@ class _ProfileFormState extends State<ProfileForm> {
         (v) => v.label,
         (v) => _set((p) => _copy(p, turnover: v)),
       ),
+      Text(
+        'Used for QRMP and for the GSTR-9 and 9C of the year just ended: '
+        'update it each April, effective 1 April.',
+        style: t.bodySmall,
+      ),
     ],
     SwitchListTile(
       contentPadding: EdgeInsets.zero,

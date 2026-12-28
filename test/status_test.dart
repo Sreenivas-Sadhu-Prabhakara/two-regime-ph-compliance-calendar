@@ -40,6 +40,39 @@ void main() {
       );
     });
 
+    test('a filing dated before its period starts is refused', () {
+      // Review fix: "2025-12-09" typed for a December 2026 filing of the
+      // November 2026 return was accepted and read "on time".
+      final b = _book(Day(2026, 12, 29));
+      expect(
+        b.tryAdd((s, at) => Filed(s, at, k3b, Day(2025, 12, 9), '')),
+        contains('before the period it covers starts'),
+      );
+      expect(
+        b.tryAdd((s, at) => Filed(s, at, k3b, Day(2026, 11, 30), '')),
+        isNull,
+      );
+      // A business permit can be renewed before its year starts.
+      final p = BookBuilder(Day(2026, 12, 29))
+        ..client(
+          'ph',
+          Day(2026, 12, 1),
+          const ClientProfile(name: 'P', country: Country.philippines),
+        );
+      expect(
+        p.tryAdd(
+          (s, at) => Filed(
+            s,
+            at,
+            key('ph', 'ph-mayor-permit', 'Y2027'),
+            Day(2026, 12, 15),
+            '',
+          ),
+        ),
+        isNull,
+      );
+    });
+
     test('a second "filed" is refused until the first is voided', () {
       final b = _book(Day(2026, 12, 29));
       final first = b.add(

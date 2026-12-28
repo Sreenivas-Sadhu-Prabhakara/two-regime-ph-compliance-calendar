@@ -107,6 +107,61 @@ void main() {
       expect(b.row('t', 'in-tds-deposit', 'M2026-02').o.due, Day(2026, 3, 7));
     });
 
+    test('TCS collected in March is due 7 April; March TDS 30 April', () {
+      // Review fix: a TCS collector was shown 30 April for March. Rule 37CA
+      // of the 1962 Rules gives 7 April; sources differ for the 2026 Rules,
+      // so the earlier date is kept.
+      final b = BookBuilder(Day(2026, 5, 1))
+        ..client(
+          'c',
+          Day(2026, 3, 1),
+          const ClientProfile(name: 'C', country: Country.india, tcs: true),
+        )
+        ..client(
+          'both',
+          Day(2026, 3, 1),
+          const ClientProfile(
+            name: 'Both',
+            country: Country.india,
+            tdsNonSalary: true,
+            tcs: true,
+          ),
+        );
+      expect(b.row('c', 'in-tds-deposit', 'M2026-03').o.due, Day(2026, 4, 7));
+      expect(
+        b.row('both', 'in-tds-deposit', 'M2026-03').o.due,
+        Day(2026, 4, 7),
+      );
+      expect(b.row('c', 'in-tds-deposit', 'M2026-02').o.due, Day(2026, 3, 7));
+    });
+
+    test('GSTR-9 for a year uses the turnover recorded once it is over', () {
+      // Review fix: FY 2025-26 turnover of Rs 3 crore, entered in April 2026
+      // as "last year's", must bring in the GSTR-9 due 31 December 2026.
+      final b = BookBuilder(Day(2026, 12, 29))
+        ..client('g', Day(2025, 4, 1), inMonthly)
+        ..client(
+          'g',
+          Day(2026, 4, 1),
+          const ClientProfile(
+            name: 'Asha Traders',
+            country: Country.india,
+            gst: GstScheme.monthly,
+            gstState: 'Karnataka',
+            turnover: TurnoverBand.upTo5cr,
+          ),
+        );
+      final until = Day(2027, 1, 31);
+      expect(
+        b.row('g', 'in-gstr9', 'Y2025', until: until).o.due,
+        Day(2026, 12, 31),
+      );
+      expect(
+        b.rows('g', until: until).where((r) => r.o.rule.id == 'in-gstr9c'),
+        isEmpty,
+      );
+    });
+
     test('old forms and sections before 1 April 2026, new ones after', () {
       final b = BookBuilder(Day(2026, 5, 1))
         ..client(
@@ -359,6 +414,71 @@ void main() {
               (r) => r.o.slot.key == 'M2027-01' && r.o.rule.id == 'in-gstr3b-m',
             ),
         isEmpty,
+      );
+    });
+
+    test('a change in mid-period keeps that period in the calendar', () {
+      // Review fix: each period was judged by the profile on its first day,
+      // so a mid-month first employee, a GST registration from today or a
+      // mid-quarter move to QRMP left that period with nothing due.
+      final b = BookBuilder(Day(2027, 2, 15))
+        ..client(
+          'ph',
+          Day(2026, 12, 1),
+          const ClientProfile(
+            name: 'Luzon Linens',
+            country: Country.philippines,
+            phTaxpayer: PhTaxpayer.corporation,
+          ),
+        )
+        ..client('ph', Day(2027, 1, 15), phEmployer)
+        ..client(
+          'in',
+          Day(2026, 12, 1),
+          const ClientProfile(name: 'New Reg', country: Country.india),
+        )
+        ..client('in', Day(2026, 12, 29), inMonthly)
+        ..client(
+          'q',
+          Day(2026, 12, 1),
+          const ClientProfile(
+            name: 'Q Co',
+            country: Country.india,
+            gst: GstScheme.monthly,
+            gstState: 'Goa',
+          ),
+        )
+        ..client(
+          'q',
+          Day(2027, 2, 15),
+          const ClientProfile(
+            name: 'Q Co',
+            country: Country.india,
+            gst: GstScheme.qrmp,
+            gstState: 'Goa',
+          ),
+        );
+      final until = Day(2027, 5, 31);
+      expect(
+        b.row('ph', 'ph-1601c', 'M2027-01', until: until).o.due,
+        Day(2027, 2, 10),
+      );
+      expect(
+        b.row('ph', 'ph-sss', 'M2027-01', until: until).standing,
+        Standing.dateNotSet,
+      );
+      expect(
+        b.rows('ph', until: until).map((r) => r.o.slot.key),
+        isNot(contains('M2026-12')),
+      );
+      expect(
+        b.row('in', 'in-gstr3b-m', 'M2026-12', until: until).o.due,
+        Day(2027, 1, 20),
+      );
+      // March 2027 is covered by the quarterly return, not left empty.
+      expect(
+        b.row('q', 'in-gstr3b-q', 'Q2027-01', until: until).o.due,
+        Day(2027, 4, 22),
       );
     });
 

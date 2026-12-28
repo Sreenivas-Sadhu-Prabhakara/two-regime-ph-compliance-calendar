@@ -223,6 +223,28 @@ void main() {
     expect(find.textContaining('2 days after the due date'), findsWidgets);
   });
 
+  testWidgets('a refused filing says why, above the sheet', (tester) async {
+    // Review fix: the refusal was a SnackBar behind the modal sheet, so a
+    // refused entry closed its dialog with no visible reason.
+    final store = await pumpApp(tester, book: sampleBook());
+    await tapText(tester, 'GSTR-3B · Nov 2026');
+    await tapText(tester, 'Mark filed');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Filed or paid on'),
+      '2025-12-22',
+    );
+    await tapText(tester, 'Save');
+    expect(store.book.filed(key('a', 'in-gstr3b-m', 'M2026-11')), isNull);
+    final why = find.textContaining('before the period it covers starts');
+    expect(why, findsOneWidget);
+    expect(
+      find.ancestor(of: why, matching: find.byType(AlertDialog)),
+      findsOneWidget,
+    );
+    await tapText(tester, 'OK');
+    expect(find.text('Mark filed'), findsOneWidget);
+  });
+
   testWidgets('a written request stays "not marked sent" until marked', (
     tester,
   ) async {

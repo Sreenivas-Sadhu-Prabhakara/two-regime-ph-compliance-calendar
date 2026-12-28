@@ -14,7 +14,8 @@ Explainer and a worked example: `docs/index.html` (the Pages site).
   turnover band, TDS/TCS, advance tax, company or LLP; or BIR taxpayer type, VAT or percentage
   tax, employer, expanded withholding, SSS due day, PhilHealth digit, Pag-IBIG window, city
   permit date). A profile change is a new version effective from a day, so earlier periods keep
-  the old rules; a correction replaces the version for its own day, and the app lists the
+  the old rules; a period in which the change falls is owed under either version, so a change in
+  mid-month or mid-quarter never leaves that period with nothing due; a correction replaces the version for its own day, and the app lists the
   recorded entries the change would affect before it saves.
 - **Calendar.** From the profile and one rules file (`lib/domain/rules.dart`) the app lists every
   date from the client's start day forward. An old overdue date never drops out. A date that
@@ -53,9 +54,9 @@ rules"** in the app until the user confirms it on the Rules tab.
 | GSTR-3B quarterly | 22nd or 24th after quarter, by State | Rule 61(1)(ii), Notification 82/2020-CT | two checks | [TaxGST](https://taxgst.in/november-gstr-3b-due-20-december-2026/); [TaxGuru, 13 Oct 2026](https://taxguru.in/?p=1089582) |
 | PMT-06 (QRMP) | 25th of next month, months 1–2 of quarter | Rules 61(3), 61A | two checks | [TaxGuru](https://taxguru.in/goods-and-service-tax/november-2026-gst-pmt-06-due-25-december-qrmp-35-percent-challan-assessment-interest-controls.html) |
 | CMP-08 / GSTR-4 | 18th after quarter / 30 June after year | CGST Rule 62 | two checks | [CBIC Rule 62](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter8/rule62_v1.00.html) |
-| GSTR-9 / 9C | 31 December after year; 9 above Rs 2 crore (optional below), 9C above Rs 5 crore | CGST s.44 | secondary | [AAP Tax Law](https://www.aaptaxlaw.com/gst-online/gstr-9-gstr-9c-annual-return-due-date-fy-2025-26-late-fee.html) |
+| GSTR-9 / 9C | 31 December after year; 9 above Rs 2 crore (optional below), 9C above Rs 5 crore, judged on the turnover band in force when the return falls due (the profile's "last year's turnover", updated each April) | CGST s.44 | secondary | [AAP Tax Law](https://www.aaptaxlaw.com/gst-online/gstr-9-gstr-9c-annual-return-due-date-fy-2025-26-late-fee.html) |
 | Rule 37A supplier check / reversal and s.16(4) credit cut-off | 30 September / 30 November after year | CGST Rule 37A; s.16(4) | two checks | [CBIC Rule 37A](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter5/rule37a_v1.00.html) |
-| TDS/TCS deposit | 7th of next month; March on 30 April | Rule 218, Income-tax Rules 2026 (Rule 30 of 1962 Rules before April 2026) | two checks | [TaxGuru](https://taxguru.in/income-tax/7-october-2026-tds-tcs-deposit-deadline-income-tax-act-2025-compliance-guide.html) |
+| TDS/TCS deposit | 7th of next month; March TDS on 30 April. A client that collects TCS is shown 7 April for March (TCS collected in March is due 7 April under Rule 37CA of the 1962 Rules; sources differ on whether the 2026 Rules moved it to 30 April, so the earlier date is shown) | Rule 218, Income-tax Rules 2026 (Rules 30 and 37CA of the 1962 Rules before April 2026) | two checks for TDS; TCS in March: check current rules | [TaxGuru](https://taxguru.in/income-tax/7-october-2026-tds-tcs-deposit-deadline-income-tax-act-2025-compliance-guide.html); [TaxHeal](https://www.taxheal.com/?p=117418) (29 Dec 2026) |
 | TDS returns | 31 Jul, 31 Oct, 31 Jan, 31 May; Form 140 / 138 from April 2026, 26Q / 24Q before | Rule 218 | two checks | [Taxmann](https://www.taxmann.com/post/blog/section-393-income-tax-act-2025-tds); [BCAS](https://bcasonline.org/wp-content/uploads/2026/04/Convergence-Divergence-Provisions-Procedures-of-TDS-and-TCS-Changes-in-Income-Tax-Act-2025-vs-Income-Tax-Act-1961.pdf) |
 | TCS return | From April 2026 the TDS dates, Form 143; before, 15th after quarter (15 May for Q4), Form 27EQ | Rule 218 / Rule 31AA | secondary (pre-April 2026 dates not checked) | [BCAS](https://bcasonline.org/wp-content/uploads/2026/04/Convergence-Divergence-Provisions-Procedures-of-TDS-and-TCS-Changes-in-Income-Tax-Act-2025-vs-Income-Tax-Act-1961.pdf) |
 | TDS certificates, non-salary | 15 Aug, 15 Nov, 15 Feb, 15 Jun; Form 131 (16A before) | Income-tax Rules 2026 | two checks | [Taxmann](https://www.taxmann.com/post/blog/section-393-income-tax-act-2025-tds) |
@@ -108,7 +109,7 @@ copies it out and chooses to start over.
 - Rules marked "check current rules" (all BIR dates, PhilHealth and Pag-IBIG windows, ROC/MCA
   dates, quarterly GSTR-1, GSTR-9/9C, pre-April-2026 TCS dates, and the user-set SSS and permit
   dates) rest on one source or on the user's own value.
-- Not covered: income-tax returns, GSTR-5 and other non-resident returns, IFF, event-based ROC
+- Not covered: Indian income-tax returns, GSTR-5 and other non-resident returns, IFF, event-based ROC
   forms, director KYC, ADT-1, SEC reports, local taxes beyond the Mayor's permit, fiscal years
   other than April–March (India) or calendar years (Philippines), one-off amnesties and waivers,
   dates before 1 April 2025, and the GST changes in the Bills introduced on 21 December 2026.

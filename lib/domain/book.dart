@@ -348,6 +348,18 @@ class Book {
     return p;
   }
 
+  /// Every version in force at some time from [start] to [end], earliest
+  /// first.
+  List<ClientProfile> profilesDuring(String clientId, Day start, Day end) {
+    final first = profileOn(clientId, start);
+    if (first == null) return const <ClientProfile>[];
+    return <ClientProfile>[
+      first,
+      for (final v in versions(clientId))
+        if (v.from.isAfter(start) && !v.from.isAfter(end)) v.profile,
+    ];
+  }
+
   ClientProfile? current(String clientId) {
     final v = versions(clientId);
     return v.isEmpty ? null : v.last.profile;
@@ -444,6 +456,16 @@ class Book {
         if (_filed.containsKey(e.key)) {
           return 'Already marked filed on ${_filed[e.key]!.on.label}. Void '
               'that entry first if it was wrong.';
+        }
+        // A wrong year typed for a filing would otherwise read "on time".
+        // Only a permit is renewed before its year starts.
+        final at = splitKey(e.key)!;
+        final rule = ruleById(at.ruleId)!;
+        final slot = slotByKey(rule, at.slotKey);
+        if (slot == null) return 'internal: bad occurrence key';
+        if (rule.regime != Regime.lgu && e.on.isBefore(slot.start)) {
+          return 'The filing date (${e.on.label}) is before the period it '
+              'covers starts (${slot.start.label}). Check the year.';
         }
         return notFuture(e.on, 'The filing date');
       case DocsReceived():
